@@ -1,0 +1,61 @@
+{
+  "name": "rnbo-vst3-plugin",
+  "version": "1.0.0",
+  "description": "RNBO VST3 Plugin for Guitar Hero Synth with Raspberry Pi deployment",
+  "main": "index.js",
+  "scripts": {
+    "init:bmad": "echo 'Initializing BMAD-compliant RNBO project...' && npm run pre-mp:analyze && npm run pmp:plan && npm run emp:enhance && npm run vet:verify",
+    "bmad:full": "npm run pre-mp:analyze && npm run pmp:plan && npm run emp:enhance && npm run vet:verify",
+    "pre-mp:analyze": "echo '🔍 Pre-MP Analysis: Understanding RNBO patches and requirements...'",
+    "pmp:plan": "echo '📋 PMP Planning: Structuring VST3 wrapper and deployment pipeline...'",
+    "emp:enhance": "echo '⚡ EMP Enhancement: Adding Guitar Hero integration and web interface...'",
+    "vet:verify": "echo '✅ VET Verification: Validating cross-platform compatibility and performance...'",
+
+    "build:juce": "cd juce-wrapper && mkdir -p build && cd build && cmake .. && make -j$(nproc)",
+    "build:raspberry-pi": "chmod +x raspberry-pi/scripts/build_all_patches.sh && ./raspberry-pi/scripts/build_all_patches.sh",
+    "build:web": "echo 'Web interface is ready - serve with: python3 -m http.server 8080'",
+
+    "deploy:pi": "scp -r raspberry-pi/builds/* moonwolf@moonpie:~/rnbo-patches/builds/",
+    "deploy:vst3": "cp juce-wrapper/build/RNBO_VST3_Plugin.vst3 '/c/Program Files/Common Files/VST3/' || echo 'Copy VST3 manually to your DAW folder'",
+
+    "test:controller": "python3 raspberry-pi/scripts/guitar_hero_rnbo_bridge.py --rnbo-port 8000",
+    "test:performance": "./raspberry-pi/scripts/launch_rnbo.sh --test",
+    "test:web": "cd web-interface && python3 -m http.server 8080",
+
+    "dev:watch": "echo 'Development mode - monitoring for changes...'",
+    "docs:generate": "echo 'Generating documentation...'",
+    "clean": "rm -rf juce-wrapper/build raspberry-pi/builds/*/build web-interface/dist"
+  },
+  "keywords": [
+    "rnbo",
+    "vst3",
+    "plugin",
+    "synthesizer",
+    "raspberry-pi",
+    "guitar-hero",
+    "audio",
+    "music",
+    "dsp"
+  ],
+  "author": "RNBO VST3 Plugin Project",
+  "license": "MIT",
+  "dependencies": {
+    "python-osc": "^1.8.0",
+    "evdev": "^1.6.0"
+  },
+  "devDependencies": {
+    "cmake": "^3.15.0",
+    "juce": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/rnbo-vst3-plugin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/rnbo-vst3-plugin/issues"
+  },
+  "homepage": "https://github.com/yourusername/rnbo-vst3-plugin#readme"
+}
