@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RNBO VST3 Plugin Control Surface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+
+        .mode-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mode-btn.active {
+            background: #ff6b6b;
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .mode-btn:not(.active) {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .mode-btn:not(.active):hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .control-section {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .control-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ff6b6b;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .value-display {
+            text-align: center;
+            margin-top: 8px;
+            font-family: monospace;
+            color: #ffd700;
+        }
+
+        .guitar-hero-display {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .guitar-hero-title {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #ffd700;
+        }
+
+        .fret-buttons {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .fret-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid #333;
+            background: #222;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .fret-btn.active {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+            box-shadow: 0 0 15px rgba(255, 107, 107, 0.5);
+        }
+
+        .fret-btn.green { background: #4CAF50; }
+        .fret-btn.red { background: #f44336; }
+        .fret-btn.yellow { background: #FFEB3B; color: black; }
+        .fret-btn.blue { background: #2196F3; }
+        .fret-btn.orange { background: #FF9800; }
+
+        .strum-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .strum-btn {
+            padding: 10px 20px;
+            background: #333;
+            border: none;
+            border-radius: 5px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .strum-btn.active {
+            background: #ff6b6b;
+        }
+
+        .whammy-display {
+            flex-grow: 1;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        .whammy-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            position: relative;
+            margin: 10px 0;
+        }
+
+        .whammy-indicator {
+            height: 100%;
+            background: #ff6b6b;
+            border-radius: 10px;
+            width: 50%;
+            transition: width 0.1s ease;
+        }
+
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .performance-monitor {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: monospace;
+            font-size: 0.8em;
+        }
+
+        @media (max-width: 768px) {
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .mode-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .fret-buttons {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 RNBO VST3 Plugin Control Surface</h1>
+
+        <div class="connection-status disconnected" id="connectionStatus">
+            Disconnected
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="mode-selector">
+            <button class="mode-btn active" onclick="setMode('supersaw')">PhaseShaping SuperSaw</button>
+            <button class="mode-btn" onclick="setMode('pedal')">RNBO Pedalboard</button>
+        </div>
+
+        <!-- SuperSaw Controls -->
+        <div id="supersawControls" class="control-section">
+            <h2 class="section-title">🎸 PhaseShaping SuperSaw Controls</h2>
+            <div class="control-grid">
+                <div class="control-item">
+                    <label class="control-label">Harmonicity (1-10)</label>
+                    <input type="range" class="slider" id="harmonicity" min="1" max="10" step="0.1" value="1">
+                    <div class="value-display" id="harmonicityValue">1.0</div>
+                </div>
+                <div class="control-item">
+                    <label class="control-label">Filter (20-20000 Hz)</label>
+                    <input type="range" class="slider" id="filter" min="20" max="20000" step="10" value="12000">
+                    <div class="value-display" id="filterValue">12000 Hz</div>
+                </div>
+                <div class="control-item">
+                    <label class="control-label">Mod Index (0-100)</label>
+                    <input type="range" class="slider" id="modIndex" min="0" max="100" step="1" value="0">
+                    <div class="value-display" id="modIndexValue">0</div>
+                </div>
+                <div class="control-item">
+                    <label class="control-label">Saw Shape (0-1)</label>
+                    <input type="range" class="slider" id="sawShape" min="0" max="1" step="0.01" value="1">
+                    <div class="value-display" id="sawShapeValue">1.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pedalboard Controls -->
+        <div id="pedalControls" class="control-section" style="display: none;">
+            <h2 class="section-title">🎛️ RNBO Pedalboard Controls</h2>
+            <div class="control-grid">
+                <div class="control-item">
+                    <label class="control-label">Overdrive (0-1)</label>
+                    <input type="range" class="slider" id="overdrive" min="0" max="1" step="0.01" value="0">
+                    <div class="value-display" id="overdriveValue">0.00</div>
+                </div>
+                <div class="control-item">
+                    <label class="control-label">Delay Time (0-1000ms)</label>
+                    <input type="range" class="slider" id="delayTime" min="0" max="1000" step="10" value="250">
+                    <div class="value-display" id="delayTimeValue">250ms</div>
+                </div>
+                <div class="control-item">
+                    <label class="control-label">Reverb Mix (0-1)</label>
+                    <input type="range" class="slider" id="reverbMix" min="0" max="1" step="0.01" value="0.3">
+                    <div class="value-display" id="reverbMixValue">0.30</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guitar Hero Controller Display -->
+        <div class="control-section guitar-hero-display">
+            <h3 class="guitar-hero-title">🎸 Guitar Hero Controller Status</h3>
+
+            <div class="fret-buttons">
+                <button class="fret-btn green" data-button="304" onclick="toggleFret(304)">1</button>
+                <button class="fret-btn red" data-button="305" onclick="toggleFret(305)">2</button>
+                <button class="fret-btn yellow" data-button="307" onclick="toggleFret(307)">3</button>
+                <button class="fret-btn blue" data-button="308" onclick="toggleFret(308)">4</button>
+                <button class="fret-btn orange" data-button="309" onclick="toggleFret(309)">5</button>
+            </div>
+
+            <div class="strum-controls">
+                <button class="strum-btn" onclick="strumUp()">⬆ Strum Up</button>
+                <div class="whammy-display">
+                    <div>Whammy Bar</div>
+                    <div class="whammy-bar">
+                        <div class="whammy-indicator" id="whammyIndicator"></div>
+                    </div>
+                    <div id="whammyValue">0.50</div>
+                </div>
+                <button class="strum-btn" onclick="strumDown()">⬇ Strum Down</button>
+            </div>
+        </div>
+
+        <!-- Performance Monitor -->
+        <div class="performance-monitor">
+            <div>CPU: <span id="cpuUsage">0%</span></div>
+            <div>Memory: <span id="memoryUsage">0%</span></div>
+            <div>Latency: <span id="latency">0ms</span></div>
+        </div>
+    </div>
+
+    <script>
+        class RNBOControlSurface {
+            constructor() {
+                this.currentMode = 'supersaw';
+                this.oscClient = null;
+                this.websocket = null;
+                this.buttonStates = {};
+                this.parameterValues = {};
+
+                this.initializeEventListeners();
+                this.connectToRNBO();
+                this.startPerformanceMonitoring();
+            }
+
+            initializeEventListeners() {
+                // Mode selection
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const mode = e.target.textContent.includes('SuperSaw') ? 'supersaw' : 'pedal';
+                        this.setMode(mode);
+                    });
+                });
+
+                // Parameter sliders
+                const sliders = ['harmonicity', 'filter', 'modIndex', 'sawShape', 'overdrive', 'delayTime', 'reverbMix'];
+                sliders.forEach(param => {
+                    const slider = document.getElementById(param);
+                    if (slider) {
+                        slider.addEventListener('input', (e) => {
+                            this.updateParameter(param, parseFloat(e.target.value));
+                        });
+                    }
+                });
+
+                // Guitar Hero fret buttons
+                document.querySelectorAll('.fret-btn').forEach(btn => {
+                    btn.addEventListener('mousedown', (e) => {
+                        const buttonCode = e.target.dataset.button;
+                        this.toggleFret(parseInt(buttonCode), true);
+                    });
+
+                    btn.addEventListener('mouseup', (e) => {
+                        const buttonCode = e.target.dataset.button;
+                        this.toggleFret(parseInt(buttonCode), false);
+                    });
+
+                    btn.addEventListener('mouseleave', (e) => {
+                        const buttonCode = e.target.dataset.button;
+                        this.toggleFret(parseInt(buttonCode), false);
+                    });
+                });
+
+                // Whammy bar (for demo purposes)
+                this.setupWhammyBar();
+            }
+
+            async connectToRNBO() {
+                try {
+                    // Try WebSocket connection first
+                    this.websocket = new WebSocket('ws://localhost:8080');
+
+                    this.websocket.onopen = () => {
+                        this.updateConnectionStatus(true);
+                        console.log('Connected to RNBO via WebSocket');
+                    };
+
+                    this.websocket.onclose = () => {
+                        this.updateConnectionStatus(false);
+                        console.log('Disconnected from RNBO WebSocket');
+                    };
+
+                    this.websocket.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                        this.fallbackToOSC();
+                    };
+
+                    this.websocket.onmessage = (event) => {
+                        this.handleRNBOMessage(event.data);
+                    };
+
+                } catch (error) {
+                    console.warn('WebSocket failed, falling back to OSC:', error);
+                    this.fallbackToOSC();
+                }
+            }
+
+            fallbackToOSC() {
+                // Fallback to OSC over HTTP for demo purposes
+                this.oscClient = {
+                    send: (address, value) => {
+                        console.log(`OSC: ${address} = ${value}`);
+                        // In a real implementation, this would send OSC packets
+                        fetch('/osc', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ address, value })
+                        }).catch(err => console.error('OSC send failed:', err));
+                    }
+                };
+                this.updateConnectionStatus(true);
+            }
+
+            updateConnectionStatus(connected) {
+                const status = document.getElementById('connectionStatus');
+                status.textContent = connected ? 'Connected' : 'Disconnected';
+                status.className = `connection-status ${connected ? 'connected' : 'disconnected'}`;
+            }
+
+            setMode(mode) {
+                this.currentMode = mode;
+
+                // Update UI
+                document.querySelectorAll('.mode-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+
+                const activeBtn = document.querySelector(`[onclick="setMode('${mode}')"]`);
+                if (activeBtn) activeBtn.classList.add('active');
+
+                // Show/hide control sections
+                document.getElementById('supersawControls').style.display =
+                    mode === 'supersaw' ? 'block' : 'none';
+                document.getElementById('pedalControls').style.display =
+                    mode === 'pedal' ? 'block' : 'none';
+
+                // Send mode change to RNBO
+                this.sendToRNBO('/mode', mode);
+            }
+
+            updateParameter(parameter, value) {
+                // Update value display
+                const valueDisplay = document.getElementById(`${parameter}Value`);
+                if (valueDisplay) {
+                    if (parameter === 'filter' || parameter === 'delayTime') {
+                        valueDisplay.textContent = `${Math.round(value)}${parameter === 'filter' ? ' Hz' : 'ms'}`;
+                    } else {
+                        valueDisplay.textContent = value.toFixed(2);
+                    }
+                }
+
+                // Store parameter value
+                this.parameterValues[parameter] = value;
+
+                // Send to RNBO
+                this.sendToRNBO(`/${parameter}`, value);
+            }
+
+            toggleFret(buttonCode, pressed) {
+                const button = document.querySelector(`[data-button="${buttonCode}"]`);
+                if (button) {
+                    button.classList.toggle('active', pressed);
+                }
+
+                // Send Guitar Hero button state
+                this.sendGuitarHeroInput(buttonCode, pressed ? 1 : 0);
+            }
+
+            strumUp() {
+                this.sendToRNBO('/strum_up', 0.8);
+            }
+
+            strumDown() {
+                this.sendToRNBO('/strum_down', 0.8);
+            }
+
+            setupWhammyBar() {
+                // Demo whammy bar animation
+                setInterval(() => {
+                    const whammyValue = document.getElementById('whammyValue');
+                    const indicator = document.getElementById('whammyIndicator');
+
+                    if (whammyValue && indicator) {
+                        const value = (Math.sin(Date.now() * 0.001) + 1) / 2; // 0-1 sine wave
+                        whammyValue.textContent = value.toFixed(2);
+                        indicator.style.width = `${value * 100}%`;
+
+                        this.sendToRNBO('/whammy', value);
+                    }
+                }, 100);
+            }
+
+            sendGuitarHeroInput(buttonCode, value) {
+                // Map button codes to OSC addresses based on current mode
+                let oscAddress = '';
+
+                switch (this.currentMode) {
+                    case 'supersaw':
+                        switch (buttonCode) {
+                            case 304: oscAddress = '/harmonicity'; break;
+                            case 305: oscAddress = '/filter'; break;
+                            case 307: oscAddress = '/mod_index'; break;
+                            case 308: oscAddress = '/saw_shape'; break;
+                            case 309: oscAddress = '/detune'; break;
+                        }
+                        break;
+
+                    case 'pedal':
+                        switch (buttonCode) {
+                            case 304: oscAddress = '/overdrive'; break;
+                            case 305: oscAddress = '/delay_time'; break;
+                            case 307: oscAddress = '/reverb_mix'; break;
+                        }
+                        break;
+                }
+
+                if (oscAddress) {
+                    // Scale value based on parameter range
+                    let scaledValue = value;
+                    if (value > 0) {
+                        switch (oscAddress) {
+                            case '/harmonicity': scaledValue = 1 + value * 9; break;
+                            case '/filter': scaledValue = 20 + value * 19980; break;
+                            case '/mod_index': scaledValue = value * 100; break;
+                            case '/delay_time': scaledValue = value * 1000; break;
+                        }
+                    }
+
+                    this.sendToRNBO(oscAddress, scaledValue);
+                }
+            }
+
+            sendToRNBO(address, value) {
+                if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
+                    this.websocket.send(JSON.stringify({ address, value }));
+                } else if (this.oscClient) {
+                    this.oscClient.send(address, value);
+                }
+            }
+
+            handleRNBOMessage(data) {
+                try {
+                    const message = JSON.parse(data);
+                    // Handle RNBO feedback messages
+                    console.log('RNBO message:', message);
+                } catch (error) {
+                    console.error('Failed to parse RNBO message:', error);
+                }
+            }
+
+            startPerformanceMonitoring() {
+                // Simulate performance monitoring
+                setInterval(() => {
+                    document.getElementById('cpuUsage').textContent =
+                        `${Math.floor(Math.random() * 30 + 10)}%`;
+                    document.getElementById('memoryUsage').textContent =
+                        `${Math.floor(Math.random() * 20 + 40)}%`;
+                    document.getElementById('latency').textContent =
+                        `${Math.floor(Math.random() * 5 + 2)}ms`;
+                }, 2000);
+            }
+        }
+
+        // Initialize the control surface when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.controlSurface = new RNBOControlSurface();
+        });
+
+        // Global functions for onclick handlers
+        function setMode(mode) {
+            if (window.controlSurface) {
+                window.controlSurface.setMode(mode);
+            }
+        }
+
+        function toggleFret(buttonCode, pressed) {
+            if (window.controlSurface) {
+                window.controlSurface.toggleFret(buttonCode, pressed);
+            }
+        }
+
+        function strumUp() {
+            if (window.controlSurface) {
+                window.controlSurface.strumUp();
+            }
+        }
+
+        function strumDown() {
+            if (window.controlSurface) {
+                window.controlSurface.strumDown();
+            }
+        }
+    </script>
+</body>
+</html>
