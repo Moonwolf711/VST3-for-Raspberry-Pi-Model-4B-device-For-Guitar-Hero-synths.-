@@ -1,0 +1,40 @@
+# Build directories
+build/
+cmake-build-*/
+
+# CMake files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Compiled libraries
+*.so
+*.so.*
+*.a
+*.dylib
+*.dll
+
+# Object files
+*.o
+*.obj
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# RNBO exports (user-specific)
+rnbo-export/*.cpp
+rnbo-export/*.h
+!rnbo-export/README.md
+
+# Editor backup files
+*~
+*.bak
+*.tmp
