@@ -1,0 +1,27 @@
+# Build directories
+build/
+cmake-build-*/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Compiled files
+*.o
+*.so
+*.vst3
+*.a
+*.dylib
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# RNBO export (we'll add the actual export)
+# rnbo_export/
+
+# VST3 SDK (will be downloaded)
+vst3sdk/
